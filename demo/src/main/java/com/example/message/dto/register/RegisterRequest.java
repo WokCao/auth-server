@@ -1,4 +1,4 @@
-package com.example.message.dto;
+package com.example.message.dto.register;
 
 public class RegisterRequest {
     private String email;

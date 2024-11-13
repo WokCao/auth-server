@@ -1,4 +1,4 @@
-package com.example.message.dto;
+package com.example.message.dto.login;
 
 public class TokenResponse {
     private String accessToken;

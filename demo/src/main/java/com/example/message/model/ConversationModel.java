@@ -20,17 +20,28 @@ public class ConversationModel {
     private boolean status;
     @Column
     private boolean isYour;
+    @Column(nullable = false)
+    private int type;
 
     public ConversationModel() {
     }
 
-    public ConversationModel(String name, String lastMessage, Long sentAt, String profilePic, boolean status, boolean isYour) {
+    public ConversationModel(String name, String lastMessage, Long sentAt, String profilePic, boolean status, boolean isYour, int type) {
         this.name = name;
         this.lastMessage = lastMessage;
         this.sentAt = sentAt;
         this.profilePic = profilePic;
         this.status = status;
         this.isYour = isYour;
+        this.type = type;
+    }
+
+    public int getType() {
+        return type;
+    }
+
+    public void setType(int type) {
+        this.type = type;
     }
 
     public Long getId() {

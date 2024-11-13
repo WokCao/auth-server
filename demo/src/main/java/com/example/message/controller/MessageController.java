@@ -21,6 +21,7 @@ import java.util.stream.Collectors;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 @RestController
+@RequestMapping("/api/v1/messages")
 public class MessageController {
     @Autowired
     private JwtUtil jwtUtil;
@@ -34,7 +35,7 @@ public class MessageController {
         this.assembler = assembler;
     }
 
-    @GetMapping("/api/v1/conversations/{receiverId}/messages")
+    @GetMapping("{receiverId}")
     // CollectionModel<EntityModel<MessageModel>>
     public ResponseEntity<?> allMessages(@PathVariable String receiverId, @RequestHeader("Authorization") String token) {
         if (!isTokenValid(token)) {
@@ -51,7 +52,7 @@ public class MessageController {
         return ResponseEntity.ok(CollectionModel.of(messages, linkTo(methodOn(MessageController.class).allMessages(receiverId, null)).withSelfRel()));
     }
 
-    @GetMapping("/api/v1/conversations/{receiverId}/messages/{id}")
+    @GetMapping("{receiverId}/{id}")
     public EntityModel<MessageModel> oneMessage(@PathVariable String receiverId, @PathVariable Long id) {
         MessageModel message = messageRepository.findById(id)
                 .orElseThrow(() -> new MessageNotFoundException(id));
@@ -61,7 +62,7 @@ public class MessageController {
                 linkTo(methodOn(MessageController.class).allMessages(receiverId, null)).withRel("messages"));
     }
 
-    @PostMapping("/api/v1/conversations/{receiverId}/messages")
+    @PostMapping("{receiverId}")
     ResponseEntity<?> newMessage(@RequestBody Message message, @RequestHeader("Authorization") String token) {
         if (!isTokenValid(token)) {
             return ResponseEntity.status(401).body("Invalid or expired token");

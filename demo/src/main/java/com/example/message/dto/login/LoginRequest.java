@@ -1,4 +1,4 @@
-package com.example.message.dto;
+package com.example.message.dto.login;
 
 public class LoginRequest {
     private String email;

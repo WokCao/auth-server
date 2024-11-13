@@ -1,6 +1,10 @@
 package com.example.message.controller;
 
-import com.example.message.dto.*;
+import com.example.message.dto.login.AuthResponse;
+import com.example.message.dto.login.LoginRequest;
+import com.example.message.dto.login.TokenResponse;
+import com.example.message.dto.register.RegisterRequest;
+import com.example.message.dto.register.RegisterResponse;
 import com.example.message.util.JwtUtil;
 import com.example.message.model.UserModel;
 import com.example.message.repository.UserRepository;
@@ -23,7 +27,7 @@ public class AuthController {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
-    @PostMapping("/register")
+    @PostMapping("register")
     public ResponseEntity<?> registerUser(@RequestBody RegisterRequest registerRequest) {
         if (userRepository.findByEmail(registerRequest.getEmail()).isPresent() ||
                 userRepository.findByUsername(registerRequest.getUsername()).isPresent()) {
@@ -39,7 +43,7 @@ public class AuthController {
         return ResponseEntity.ok().body(new RegisterResponse("Successfully", response.getUsername(), response.getId()));
     }
 
-    @PostMapping("/login")
+    @PostMapping("login")
     public ResponseEntity<?> authenticateUser(@RequestBody LoginRequest loginRequest) {
         Optional<UserModel> userOpt = userRepository.findByEmail(loginRequest.getEmail());
         if (userOpt.isPresent() &&
@@ -53,7 +57,7 @@ public class AuthController {
         return ResponseEntity.status(401).body("Invalid username or password");
     }
 
-    @PostMapping("/refresh-token")
+    @PostMapping("refresh-token")
     public ResponseEntity<?> refreshToken(@RequestBody Map<String, Object> tokenRequest) {
         String refreshToken = (String) tokenRequest.get("refreshToken");
 
