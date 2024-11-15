@@ -1,9 +1,13 @@
 package com.example.message.controller;
 
 import com.example.message.model.ConversationModel;
+import com.example.message.model.MessageModel;
 import com.example.message.repository.ConversationRepository;
+import com.example.message.repository.MessageRepository;
 import com.example.message.util.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,6 +21,8 @@ public class ConversationController {
     private JwtUtil jwtUtil;
     @Autowired
     private ConversationRepository conversationRepository;
+    @Autowired
+    private MessageRepository messageRepository;
 
     @GetMapping("{type}")
     public ResponseEntity<?> getAllConversations(@PathVariable int type, @RequestHeader("Authorization") String token) {
@@ -25,6 +31,12 @@ public class ConversationController {
 //        }
 
         List<ConversationModel> conversations = conversationRepository.findByType(type);
+
+        Pageable pageable = PageRequest.of(0, 1);
+        for (ConversationModel conversation : conversations) {
+            List<MessageModel> latestMessages = conversationRepository.findLatestMessagesByConversationId(conversation.getId(), pageable);
+            conversation.setListMessages(latestMessages);
+        }
 
         return ResponseEntity.ok(conversations);
     }
