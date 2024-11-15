@@ -1,6 +1,12 @@
 package com.example.message.model;
 
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
+import org.apache.catalina.User;
+
+import java.util.ArrayList;
+import java.util.LinkedList;
+import java.util.List;
 
 @Entity
 @Table(name = "conversations")
@@ -10,30 +16,31 @@ public class ConversationModel {
     private Long id;
     @Column(nullable = false)
     private String name;
-    @Column(nullable = false)
-    private String lastMessage;
-    @Column(nullable = false)
-    private Long sentAt;
     @Column
     private String profilePic;
-    @Column
-    private boolean status;
-    @Column
-    private boolean isYour;
     @Column(nullable = false)
     private int type;
+    @OneToMany(mappedBy = "conversation", cascade = {CascadeType.ALL, CascadeType.MERGE}, orphanRemoval = true)
+    @JsonManagedReference
+    private List<MessageModel> listMessages;
+    @ManyToMany
+    @JoinTable(
+            name = "conversation_members",
+            joinColumns = @JoinColumn(name = "conversation_id"),
+            inverseJoinColumns = @JoinColumn(name = "user_id")
+    )
+    private List<UserModel> listMembers;
 
     public ConversationModel() {
+
     }
 
-    public ConversationModel(String name, String lastMessage, Long sentAt, String profilePic, boolean status, boolean isYour, int type) {
+    public ConversationModel(String name, String profilePic, int type) {
         this.name = name;
-        this.lastMessage = lastMessage;
-        this.sentAt = sentAt;
         this.profilePic = profilePic;
-        this.status = status;
-        this.isYour = isYour;
         this.type = type;
+        this.listMembers = new ArrayList<>();
+        this.listMessages = new LinkedList<>();
     }
 
     public int getType() {
@@ -60,22 +67,6 @@ public class ConversationModel {
         this.name = name;
     }
 
-    public String getLastMessage() {
-        return lastMessage;
-    }
-
-    public void setLastMessage(String lastMessage) {
-        this.lastMessage = lastMessage;
-    }
-
-    public Long getSentAt() {
-        return sentAt;
-    }
-
-    public void setSentAt(Long sentAt) {
-        this.sentAt = sentAt;
-    }
-
     public String getProfilePic() {
         return profilePic;
     }
@@ -84,19 +75,35 @@ public class ConversationModel {
         this.profilePic = profilePic;
     }
 
-    public boolean isStatus() {
-        return status;
+    public List<MessageModel> getListMessages() {
+        return listMessages;
     }
 
-    public void setStatus(boolean status) {
-        this.status = status;
+    public void setListMessages(LinkedList<MessageModel> listMessages) {
+        this.listMessages = listMessages;
     }
 
-    public boolean isYour() {
-        return isYour;
+    public List<UserModel> getListMembers() {
+        return listMembers;
     }
 
-    public void setYour(boolean your) {
-        isYour = your;
+    public void setListMembers(ArrayList<UserModel> listMembers) {
+        this.listMembers = listMembers;
+    }
+
+    public void addMessage(MessageModel message) {
+        this.listMessages.add(message);
+    }
+
+    public void removeMessage(MessageModel message) {
+        this.listMessages.remove(message);
+    }
+
+    public void addMember(UserModel user) {
+        this.listMembers.add(user);
+    }
+
+    public void removeMember(UserModel user) {
+        this.listMembers.remove(user);
     }
 }

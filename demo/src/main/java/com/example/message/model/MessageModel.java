@@ -2,17 +2,16 @@ package com.example.message.model;
 
 import com.example.message.enumeration.MessageStatus;
 import com.example.message.enumeration.MessageType;
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonFormat;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.Id;
-import jakarta.persistence.Lob;
+import jakarta.persistence.*;
 
 @Entity
+@Table(name = "messages")
 public class MessageModel {
     private @Id @GeneratedValue Long id;
     private String senderId;
-    private String recipientId;
+    // private String recipientId;
     private long timestamp;
     @Lob
     private String content;
@@ -26,12 +25,15 @@ public class MessageModel {
     private MessageType type;
     @Lob
     private String text;
+    @ManyToOne
+    @JoinColumn(name = "conversation_id")
+    @JsonBackReference
+    private ConversationModel conversation;
 
     MessageModel() {}
 
-    public MessageModel(String senderId, String recipientId, long timestamp, String content, boolean isRead, long sentAt, MessageStatus status, MessageType type, String text) {
+    public MessageModel(String senderId, long timestamp, String content, boolean isRead, long sentAt, MessageStatus status, MessageType type, String text) {
         this.senderId = senderId;
-        this.recipientId = recipientId;
         this.timestamp = timestamp;
         this.content = content;
         this.isRead = isRead;
@@ -51,14 +53,6 @@ public class MessageModel {
 
     public void setSenderId(String senderId) {
         this.senderId = senderId;
-    }
-
-    public String getRecipientId() {
-        return recipientId;
-    }
-
-    public void setRecipientId(String recipientId) {
-        this.recipientId = recipientId;
     }
 
     public long getTimestamp() {
@@ -133,9 +127,17 @@ public class MessageModel {
         this.text = text;
     }
 
+    public ConversationModel getConversation() {
+        return conversation;
+    }
+
+    public void setConversation(ConversationModel conversation) {
+        this.conversation = conversation;
+    }
+
     @Override
     public String toString() {
-        return senderId + " " + recipientId + " " + content + " " + text;
+        return senderId + " " + content + " " + text;
     }
 }
 
