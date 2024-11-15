@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.IanaLinkRelations;
+import org.springframework.hateoas.server.mvc.WebMvcLinkBuilder;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -45,11 +46,12 @@ public class MessageController {
         token = returnBearer(token);
         String senderId = jwtUtil.extractUsername(token);
 
-        List<EntityModel<MessageModel>> messages = messageRepository.findAllMessagesBetweenUsers(senderId, receiverId).stream()
-                .map(message -> EntityModel.of(message, linkTo(methodOn(MessageController.class).allMessages(receiverId, null)).withRel("messages"), linkTo(methodOn(MessageController.class).oneMessage(receiverId, message.getId())).withSelfRel()))
-                .collect(Collectors.toList());
-
-        return ResponseEntity.ok(CollectionModel.of(messages, linkTo(methodOn(MessageController.class).allMessages(receiverId, null)).withSelfRel()));
+//        List<EntityModel<MessageModel>> messages = messageRepository.findAllMessagesBetweenUsers(senderId, receiverId).stream()
+//                .map(message -> EntityModel.of(message, linkTo(methodOn(MessageController.class).allMessages(receiverId, null)).withRel("messages"), linkTo(methodOn(MessageController.class).oneMessage(receiverId, message.getId())).withSelfRel()))
+//                .collect(Collectors.toList());
+//
+//        return ResponseEntity.ok(CollectionModel.of(messages, linkTo(methodOn(MessageController.class).allMessages(receiverId, null)).withSelfRel()));
+        return null;
     }
 
     @GetMapping("{receiverId}/{id}")
@@ -63,14 +65,13 @@ public class MessageController {
     }
 
     @PostMapping("{receiverId}")
-    ResponseEntity<?> newMessage(@RequestBody Message message, @RequestHeader("Authorization") String token) {
+    ResponseEntity<?> newMessage(@RequestBody Message message, @PathVariable String receiverId, @RequestHeader("Authorization") String token) {
         if (!isTokenValid(token)) {
             return ResponseEntity.status(401).body("Invalid or expired token");
         }
 
         MessageModel newMessage = new MessageModel(
                 message.getSenderId(),
-                message.getRecipientId(),
                 message.getTimestamp(),
                 message.getContent(),
                 message.isRead(),
@@ -83,11 +84,15 @@ public class MessageController {
         token = returnBearer(token);
         newMessage.setSenderId(jwtUtil.extractUsername(token));
 
-        EntityModel<MessageModel> entityModel = assembler.toModel(messageRepository.save(newMessage));
+        EntityModel<MessageModel> messageModel = EntityModel.of(newMessage,
+                WebMvcLinkBuilder.linkTo(methodOn(MessageController.class).oneMessage(receiverId, newMessage.getId())).withSelfRel(),
+                linkTo(methodOn(MessageController.class).allMessages(receiverId, null)).withRel("messages"));
+
+//        EntityModel<MessageModel> entityModel = assembler.toModel(messageRepository.save(newMessage));
 
         return ResponseEntity
-                .created(entityModel.getRequiredLink(IanaLinkRelations.SELF).toUri())
-                .body(entityModel);
+                .created(messageModel.getRequiredLink(IanaLinkRelations.SELF).toUri())
+                .body(messageModel);
     }
 
     private boolean isTokenValid(String token) {

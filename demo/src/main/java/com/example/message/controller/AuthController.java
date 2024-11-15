@@ -38,6 +38,7 @@ public class AuthController {
         user.setEmail(registerRequest.getEmail());
         user.setUsername(registerRequest.getUsername());
         user.setPassword(passwordEncoder.encode(registerRequest.getPassword()));
+        user.setStatus(false);
 
         UserModel response = userRepository.save(user);
         return ResponseEntity.ok().body(new RegisterResponse("Successfully", response.getUsername(), response.getId()));
@@ -48,6 +49,10 @@ public class AuthController {
         Optional<UserModel> userOpt = userRepository.findByEmail(loginRequest.getEmail());
         if (userOpt.isPresent() &&
                 passwordEncoder.matches(loginRequest.getPassword(), userOpt.get().getPassword())) {
+
+            UserModel user = userOpt.get();
+            user.setStatus(true);
+            userRepository.save(user);
 
             // Generate JWT token
             String accessToken = jwtUtil.generateAccessToken(userOpt.get().getUsername());

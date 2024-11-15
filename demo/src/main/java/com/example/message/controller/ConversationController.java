@@ -20,9 +20,9 @@ public class ConversationController {
 
     @GetMapping("{type}")
     public ResponseEntity<?> getAllConversations(@PathVariable int type, @RequestHeader("Authorization") String token) {
-        if (!isTokenValid(token)) {
-            return ResponseEntity.status(401).body("Invalid or expired token");
-        }
+//        if (!isTokenValid(token)) {
+//            return ResponseEntity.status(401).body("Invalid or expired token");
+//        }
 
         List<ConversationModel> conversations = conversationRepository.findByType(type);
 
