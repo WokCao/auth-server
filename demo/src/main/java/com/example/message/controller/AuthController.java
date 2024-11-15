@@ -57,7 +57,7 @@ public class AuthController {
             // Generate JWT token
             String accessToken = jwtUtil.generateAccessToken(userOpt.get().getUsername());
             String refreshToken = jwtUtil.generateRefreshToken(userOpt.get().getUsername());
-            return ResponseEntity.ok().body(new AuthResponse(accessToken, refreshToken));
+            return ResponseEntity.ok().body(new AuthResponse(accessToken, refreshToken, user.getUsername()));
         }
         return ResponseEntity.status(401).body("Invalid username or password");
     }
