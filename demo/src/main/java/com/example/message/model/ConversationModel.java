@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import org.apache.catalina.User;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -20,6 +21,8 @@ public class ConversationModel {
     private String profilePic;
     @Column(nullable = false)
     private int type;
+    @Column(nullable = false)
+    private Date createdAt;
     @OneToMany(mappedBy = "conversation", cascade = {CascadeType.ALL, CascadeType.MERGE}, orphanRemoval = true)
     @JsonManagedReference
     private List<MessageModel> listMessages;
@@ -41,6 +44,15 @@ public class ConversationModel {
         this.type = type;
         this.listMembers = new ArrayList<>();
         this.listMessages = new LinkedList<>();
+        this.createdAt = new Date();
+    }
+
+    public Date getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Date createdAt) {
+        this.createdAt = createdAt;
     }
 
     public int getType() {
@@ -79,7 +91,7 @@ public class ConversationModel {
         return listMessages;
     }
 
-    public void setListMessages(LinkedList<MessageModel> listMessages) {
+    public void setListMessages(List<MessageModel> listMessages) {
         this.listMessages = listMessages;
     }
 
@@ -87,7 +99,7 @@ public class ConversationModel {
         return listMembers;
     }
 
-    public void setListMembers(ArrayList<UserModel> listMembers) {
+    public void setListMembers(List<UserModel> listMembers) {
         this.listMembers = listMembers;
     }
 
