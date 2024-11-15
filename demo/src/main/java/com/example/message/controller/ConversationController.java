@@ -2,8 +2,10 @@ package com.example.message.controller;
 
 import com.example.message.model.ConversationModel;
 import com.example.message.model.MessageModel;
+import com.example.message.model.UserModel;
 import com.example.message.repository.ConversationRepository;
 import com.example.message.repository.MessageRepository;
+import com.example.message.repository.UserRepository;
 import com.example.message.util.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
@@ -13,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/v1/conversations")
@@ -23,14 +26,22 @@ public class ConversationController {
     private ConversationRepository conversationRepository;
     @Autowired
     private MessageRepository messageRepository;
+    @Autowired
+    private UserRepository userRepository;
 
     @GetMapping("{type}")
     public ResponseEntity<?> getAllConversations(@PathVariable int type, @RequestHeader("Authorization") String token) {
-//        if (!isTokenValid(token)) {
-//            return ResponseEntity.status(401).body("Invalid or expired token");
-//        }
+        if (!isTokenValid(token)) {
+            return ResponseEntity.status(401).body("Invalid or expired token");
+        }
+
+        token = returnBearer(token);
+        String username = jwtUtil.extractUsername(token);
 
         List<ConversationModel> conversations = conversationRepository.findByType(type);
+        conversations = conversations.stream().filter(
+                conversationModel -> conversationModel.getListMembers().stream().anyMatch(member -> member.getUsername().equals(username))
+        ).collect(Collectors.toList());
 
         Pageable pageable = PageRequest.of(0, 1);
         for (ConversationModel conversation : conversations) {
@@ -39,6 +50,27 @@ public class ConversationController {
         }
 
         return ResponseEntity.ok(conversations);
+    }
+
+    @GetMapping("newchats")
+    public ResponseEntity<?> getNewConversations(@RequestHeader("Authorization") String token) {
+        if (!isTokenValid(token)) {
+            return ResponseEntity.status(401).body("Invalid or expired token");
+        }
+
+        token = returnBearer(token);
+        String username = jwtUtil.extractUsername(token);
+
+        List<UserModel> users = userRepository.findAll();
+        List<ConversationModel> conversations = conversationRepository.findAll();
+        users = users.stream().filter(
+                user -> conversations.stream().filter(
+                            conversation -> conversation.getListMembers().stream().anyMatch(member -> member.getUsername().equals(username)) &&
+                                    conversation.getListMembers().stream().anyMatch(member -> member.getUsername().equals(user.getUsername()))
+                    ).count() == 0L
+        ).collect(Collectors.toList());
+
+        return ResponseEntity.ok(users);
     }
 
     private boolean isTokenValid(String token) {
