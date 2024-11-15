@@ -15,6 +15,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @RestController
@@ -67,10 +70,33 @@ public class ConversationController {
                 user -> conversations.stream().filter(
                             conversation -> conversation.getListMembers().stream().anyMatch(member -> member.getUsername().equals(username)) &&
                                     conversation.getListMembers().stream().anyMatch(member -> member.getUsername().equals(user.getUsername()))
-                    ).count() == 0L
+                    ).count() == 0L && !Objects.equals(user.getUsername(), username)
         ).collect(Collectors.toList());
 
         return ResponseEntity.ok(users);
+    }
+
+    @PostMapping("createchat")
+    public ResponseEntity<?> createANewConversation(@RequestBody Map<String, String> request, @RequestHeader("Authorization") String token) {
+        if (!isTokenValid(token)) {
+            return ResponseEntity.status(401).body("Invalid or expired token");
+        }
+
+        token = returnBearer(token);
+        String username = jwtUtil.extractUsername(token);
+
+        ConversationModel conversationModel = new ConversationModel("Unknown", "https://www.screengeek.net/wp-content/uploads/2017/09/indominus-rex-jurassic-world.jpg", 0);
+        Optional<UserModel> currentUser = userRepository.findByUsername(username);
+        Optional<UserModel> recipientUser = userRepository.findByUsername(request.get("recipient"));
+
+        if (currentUser.isPresent() && recipientUser.isPresent()) {
+            conversationModel.addMember(currentUser.get());
+            conversationModel.addMember(recipientUser.get());
+        }
+
+        conversationModel = conversationRepository.save(conversationModel);
+
+        return ResponseEntity.ok(conversationModel);
     }
 
     private boolean isTokenValid(String token) {
