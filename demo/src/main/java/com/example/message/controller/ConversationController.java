@@ -10,7 +10,11 @@ import com.example.message.util.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
+import org.springframework.hateoas.IanaLinkRelations;
+import org.springframework.hateoas.server.mvc.WebMvcLinkBuilder;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,6 +23,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
+
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
 @RestController
 @RequestMapping("/api/v1/conversations")
@@ -33,13 +40,17 @@ public class ConversationController {
     private UserRepository userRepository;
 
     @GetMapping("{type}")
-    public ResponseEntity<?> getAllConversations(@PathVariable int type, @RequestHeader("Authorization") String token) {
+    public ResponseEntity<?> getAllConversations(@PathVariable String type, @RequestHeader("Authorization") String token) {
         if (!isTokenValid(token)) {
-            return ResponseEntity.status(401).body("Invalid or expired token");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
         }
 
-        token = returnBearer(token);
-        String username = jwtUtil.extractUsername(token);
+        if (!type.equals("individuals") && !type.equals("groups")) {
+            return ResponseEntity.badRequest().body("Invalid type. Must be 'individuals' or 'groups'.");
+        }
+
+        String newToken = returnBearer(token);
+        String username = jwtUtil.extractUsername(newToken);
 
         List<ConversationModel> conversations = conversationRepository.findByType(type);
         conversations = conversations.stream().filter(
@@ -52,13 +63,15 @@ public class ConversationController {
             conversation.setListMessages(latestMessages);
         }
 
-        return ResponseEntity.ok(conversations);
+        List<EntityModel<ConversationModel>> conversationModelEntityModel = conversations.stream().map(conversation -> EntityModel.of(conversation, linkTo(methodOn(MessageController.class).allMessages(conversation.getId(), token)).withSelfRel(), WebMvcLinkBuilder.linkTo(methodOn(ConversationController.class).getAllConversations(type, token)).withRel("conversations"))).toList();
+
+        return ResponseEntity.ok(CollectionModel.of(conversationModelEntityModel, linkTo(methodOn(ConversationController.class).getAllConversations(type, token)).withSelfRel()));
     }
 
     @GetMapping("newchats")
     public ResponseEntity<?> getNewConversations(@RequestHeader("Authorization") String token) {
         if (!isTokenValid(token)) {
-            return ResponseEntity.status(401).body("Invalid or expired token");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
         }
 
         token = returnBearer(token);
@@ -85,7 +98,7 @@ public class ConversationController {
         token = returnBearer(token);
         String username = jwtUtil.extractUsername(token);
 
-        ConversationModel conversationModel = new ConversationModel("Unknown", "https://www.screengeek.net/wp-content/uploads/2017/09/indominus-rex-jurassic-world.jpg", 0);
+        ConversationModel conversationModel = new ConversationModel("Unknown", "https://www.screengeek.net/wp-content/uploads/2017/09/indominus-rex-jurassic-world.jpg", "individuals");
         Optional<UserModel> currentUser = userRepository.findByUsername(username);
         Optional<UserModel> recipientUser = userRepository.findByUsername(request.get("recipient"));
 
@@ -95,8 +108,9 @@ public class ConversationController {
         }
 
         conversationModel = conversationRepository.save(conversationModel);
+        EntityModel<ConversationModel> conversationModelEntityModel = EntityModel.of(conversationModel, WebMvcLinkBuilder.linkTo(methodOn(MessageController.class).allMessages(conversationModel.getId(), token)).withSelfRel(), WebMvcLinkBuilder.linkTo(methodOn(ConversationController.class).getAllConversations("individuals", token)).withRel("conversations"));
 
-        return ResponseEntity.ok(conversationModel);
+        return ResponseEntity.created(conversationModelEntityModel.getRequiredLink(IanaLinkRelations.SELF).toUri()).body(conversationModelEntityModel);
     }
 
     private boolean isTokenValid(String token) {
