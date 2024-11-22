@@ -68,6 +68,17 @@ public class ConversationController {
         return ResponseEntity.ok(CollectionModel.of(conversationModelEntityModel, linkTo(methodOn(ConversationController.class).getAllConversations(type, token)).withSelfRel()));
     }
 
+    @DeleteMapping("{conversationId}")
+    public ResponseEntity<?> deleteAConversation(@PathVariable("conversationId") long conversationId, @RequestHeader("Authorization") String token) {
+        if (!isTokenValid(token)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
+        }
+
+        conversationRepository.deleteById(conversationId);
+
+        return ResponseEntity.status(HttpStatus.OK).build();
+    }
+
     @GetMapping("newchats")
     public ResponseEntity<?> getNewConversations(@RequestHeader("Authorization") String token) {
         if (!isTokenValid(token)) {
