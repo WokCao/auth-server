@@ -4,10 +4,13 @@ import com.example.message.enumeration.MessageStatus;
 import com.example.message.enumeration.MessageType;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import org.springframework.hateoas.server.core.Relation;
 
 @Entity
 @Table(name = "messages")
+@Relation(value = "message", collectionRelation = "messages")
 public class MessageModel {
     private @Id @GeneratedValue Long id;
     private String senderId;
@@ -43,6 +46,9 @@ public class MessageModel {
         this.text = text;
     }
 
+    public void setId(Long id) {
+        this.id = id;
+    }
     public Long getId() {
         return id;
     }

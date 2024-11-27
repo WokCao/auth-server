@@ -20,7 +20,7 @@ public class ConversationModel {
     @Column
     private String profilePic;
     @Column(nullable = false)
-    private int type;
+    private String type;
     @Column(nullable = false)
     private Date createdAt;
     @OneToMany(mappedBy = "conversation", cascade = {CascadeType.ALL, CascadeType.MERGE}, orphanRemoval = true)
@@ -38,7 +38,7 @@ public class ConversationModel {
 
     }
 
-    public ConversationModel(String name, String profilePic, int type) {
+    public ConversationModel(String name, String profilePic, String type) {
         this.name = name;
         this.profilePic = profilePic;
         this.type = type;
@@ -55,11 +55,11 @@ public class ConversationModel {
         this.createdAt = createdAt;
     }
 
-    public int getType() {
+    public String getType() {
         return type;
     }
 
-    public void setType(int type) {
+    public void setType(String type) {
         this.type = type;
     }
 
