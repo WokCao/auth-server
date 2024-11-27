@@ -9,17 +9,19 @@ import com.example.message.util.JwtUtil;
 import com.example.message.model.UserModel;
 import com.example.message.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.sql.SQLException;
 import java.util.Map;
 import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {
-
     @Autowired
     private JwtUtil jwtUtil;
     @Autowired
@@ -27,12 +29,10 @@ public class AuthController {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
-    @PostMapping("register")
+    @PostMapping(value = "register", consumes = "application/json")
     public ResponseEntity<?> registerUser(@RequestBody RegisterRequest registerRequest) {
-        if (userRepository.findByEmail(registerRequest.getEmail()).isPresent() ||
-                userRepository.findByUsername(registerRequest.getUsername()).isPresent()) {
-            return ResponseEntity.badRequest().body("Error: Email or Username is already in use!");
-        }
+        if (userRepository.findByEmail(registerRequest.getEmail()).isPresent())  return ResponseEntity.badRequest().body("Email is already in use!");
+        if (userRepository.findByUsername(registerRequest.getUsername()).isPresent()) return ResponseEntity.badRequest().body(" Username is already in use!");
 
         UserModel user = new UserModel();
         user.setEmail(registerRequest.getEmail());
@@ -40,11 +40,15 @@ public class AuthController {
         user.setPassword(passwordEncoder.encode(registerRequest.getPassword()));
         user.setStatus(false);
 
-        UserModel response = userRepository.save(user);
-        return ResponseEntity.ok().body(new RegisterResponse("Successfully", response.getUsername(), response.getId()));
+        try {
+            UserModel response = userRepository.save(user);
+            return ResponseEntity.ok().body(new RegisterResponse("Successfully", response.getUsername(), response.getId()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        }
     }
 
-    @PostMapping("login")
+    @PostMapping(value = "login", consumes = "application/json")
     public ResponseEntity<?> authenticateUser(@RequestBody LoginRequest loginRequest) {
         Optional<UserModel> userOpt = userRepository.findByEmail(loginRequest.getEmail());
         if (userOpt.isPresent() &&
@@ -59,10 +63,10 @@ public class AuthController {
             String refreshToken = jwtUtil.generateRefreshToken(userOpt.get().getUsername());
             return ResponseEntity.ok().body(new AuthResponse(accessToken, refreshToken, user.getUsername()));
         }
-        return ResponseEntity.status(401).body("Invalid username or password");
+        return ResponseEntity.badRequest().body("Invalid email or incorrect password");
     }
 
-    @PostMapping("refresh-token")
+    @PostMapping(value = "refresh-token", consumes = "application/json")
     public ResponseEntity<?> refreshToken(@RequestBody Map<String, Object> tokenRequest) {
         String refreshToken = (String) tokenRequest.get("refreshToken");
 
@@ -71,6 +75,6 @@ public class AuthController {
             String newAccessToken = jwtUtil.generateAccessToken(username);
             return ResponseEntity.ok(new TokenResponse(newAccessToken));
         }
-        return ResponseEntity.status(401).body("Invalid refresh token");
+        return ResponseEntity.badRequest().body("Invalid refresh token");
     }
 }
