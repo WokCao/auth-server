@@ -35,12 +35,10 @@ public class ConversationController {
     @Autowired
     private ConversationRepository conversationRepository;
     @Autowired
-    private MessageRepository messageRepository;
-    @Autowired
     private UserRepository userRepository;
 
     @GetMapping("{type}")
-    public ResponseEntity<?> getAllConversations(@PathVariable String type, @RequestHeader("Authorization") String token) {
+    public ResponseEntity<?> getAllConversations(@PathVariable("type") String type, @RequestHeader("Authorization") String token) {
         if (!isTokenValid(token)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
         }
@@ -50,11 +48,12 @@ public class ConversationController {
         }
 
         String newToken = returnBearer(token);
-        String username = jwtUtil.extractUsername(newToken);
+        String fullnameId = jwtUtil.extractFullnameId(newToken);
+        String[] splitFnId = fullnameId.split("#");
 
         List<ConversationModel> conversations = conversationRepository.findByType(type);
         conversations = conversations.stream().filter(
-                conversationModel -> conversationModel.getListMembers().stream().anyMatch(member -> member.getUsername().equals(username))
+                conversationModel -> conversationModel.getListMembers().stream().anyMatch(member -> Objects.equals(member.getId(), Long.valueOf(splitFnId[1])))
         ).collect(Collectors.toList());
 
         Pageable pageable = PageRequest.of(0, 1);
@@ -85,33 +84,37 @@ public class ConversationController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
         }
 
-        token = returnBearer(token);
-        String username = jwtUtil.extractUsername(token);
+        String newToken = returnBearer(token);
+        String fullnameId = jwtUtil.extractFullnameId(newToken);
+        String[] splitFnId = fullnameId.split("#");
 
         List<UserModel> users = userRepository.findAll();
         List<ConversationModel> conversations = conversationRepository.findAll();
         users = users.stream().filter(
                 user -> conversations.stream().filter(
-                            conversation -> conversation.getListMembers().stream().anyMatch(member -> member.getUsername().equals(username)) &&
-                                    conversation.getListMembers().stream().anyMatch(member -> member.getUsername().equals(user.getUsername()))
-                    ).count() == 0L && !Objects.equals(user.getUsername(), username)
+                            conversation -> conversation.getListMembers().stream()
+                                    .anyMatch(member -> Objects.equals(member.getId(), Long.valueOf(splitFnId[1]))) 
+                                    && conversation.getListMembers().stream()
+                                    .anyMatch(member -> Objects.equals(member.getId(), user.getId()))
+                    ).count() == 0L && !Objects.equals(user.getId(), Long.valueOf(splitFnId[1]))
         ).collect(Collectors.toList());
 
         return ResponseEntity.ok(users);
     }
 
     @PostMapping("createchat")
-    public ResponseEntity<?> createANewConversation(@RequestBody Map<String, String> request, @RequestHeader("Authorization") String token) {
+    public ResponseEntity<?> createANewConversation(@RequestBody Map<String, Long> request, @RequestHeader("Authorization") String token) {
         if (!isTokenValid(token)) {
             return ResponseEntity.status(401).body("Invalid or expired token");
         }
 
-        token = returnBearer(token);
-        String username = jwtUtil.extractUsername(token);
+        String newToken = returnBearer(token);
+        String fullnameId = jwtUtil.extractFullnameId(newToken);
+        String[] splitFnId = fullnameId.split("#");
 
         ConversationModel conversationModel = new ConversationModel("Unknown", "https://www.screengeek.net/wp-content/uploads/2017/09/indominus-rex-jurassic-world.jpg", "individuals");
-        Optional<UserModel> currentUser = userRepository.findByUsername(username);
-        Optional<UserModel> recipientUser = userRepository.findByUsername(request.get("recipient"));
+        Optional<UserModel> currentUser = userRepository.findById(Long.valueOf(splitFnId[1]));
+        Optional<UserModel> recipientUser = userRepository.findById(request.get("recipientId"));
 
         if (currentUser.isPresent() && recipientUser.isPresent()) {
             conversationModel.addMember(currentUser.get());
