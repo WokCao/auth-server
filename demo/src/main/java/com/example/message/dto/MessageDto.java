@@ -1,35 +1,36 @@
 package com.example.message.dto;
 
-public class Message {
-    private String senderId;
+import java.util.ArrayList;
+import java.util.List;
+
+public class MessageDto {
+    private Long senderId;
     private long timestamp;
     private String content;
-    private boolean isRead;
+    private List<String> attachments;
     private long sentAt;
     private long deliveredAt;
     private long readAt;
     private String status;
     private String type;
-    private String text;
 
-    public Message(String senderId, long timestamp, String content, boolean isRead, long sentAt, long deliveredAt, long readAt, String status, String type, String text) {
+    public MessageDto(Long senderId, long timestamp, String content, List<String> attachments, long sentAt, long deliveredAt, long readAt, String status, String type) {
         this.senderId = senderId;
         this.timestamp = timestamp;
         this.content = content;
-        this.isRead = isRead;
+        this.attachments = attachments != null ? new ArrayList<>(attachments) : new ArrayList<>();
         this.sentAt = sentAt;
         this.deliveredAt = deliveredAt;
         this.readAt = readAt;
         this.status = status;
         this.type = type;
-        this.text = text;
     }
 
-    public String getSenderId() {
+    public Long getSenderId() {
         return senderId;
     }
 
-    public void setSenderId(String senderId) {
+    public void setSenderId(Long senderId) {
         this.senderId = senderId;
     }
 
@@ -47,14 +48,6 @@ public class Message {
 
     public void setContent(String content) {
         this.content = content;
-    }
-
-    public boolean isRead() {
-        return isRead;
-    }
-
-    public void setRead(boolean read) {
-        isRead = read;
     }
 
     public long getSentAt() {
@@ -97,27 +90,25 @@ public class Message {
         this.type = type;
     }
 
-    public String getText() {
-        return text;
-    }
-
-    public void setText(String text) {
-        this.text = text;
-    }
-
     @Override
     public String toString() {
         return "Message{" +
                 "senderId='" + senderId + '\'' +
                 ", timestamp=" + timestamp +
                 ", content='" + content + '\'' +
-                ", isRead=" + isRead +
                 ", sentAt=" + sentAt +
                 ", deliveredAt=" + deliveredAt +
                 ", readAt=" + readAt +
                 ", status='" + status + '\'' +
                 ", type='" + type + '\'' +
-                ", text='" + text + '\'' +
                 '}';
+    }
+
+    public List<String> getAttachments() {
+        return attachments;
+    }
+
+    public void setAttachments(List<String> attachments) {
+        this.attachments = attachments;
     }
 }
