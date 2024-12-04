@@ -3,6 +3,8 @@ package com.example.message.dto.login;
 public class AuthResponse {
     private String accessToken;
     private String refreshToken;
+    private String fullname;
+    private Long id;
 
     public String getAccessToken() {
         return accessToken;
@@ -12,9 +14,19 @@ public class AuthResponse {
         this.accessToken = accessToken;
     }
 
-    public AuthResponse(String accessToken, String refreshToken) {
+    public AuthResponse(String accessToken, String refreshToken, String fullname, Long id) {
         this.accessToken = accessToken;
         this.refreshToken = refreshToken;
+        this.fullname = fullname;
+        this.id = id;
+    }
+
+    public String getFullname() {
+        return fullname;
+    }
+
+    public void setFullname(String username) {
+        this.fullname = username;
     }
 
     public String getRefreshToken() {
@@ -23,5 +35,13 @@ public class AuthResponse {
 
     public void setRefreshToken(String refreshToken) {
         this.refreshToken = refreshToken;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 }
