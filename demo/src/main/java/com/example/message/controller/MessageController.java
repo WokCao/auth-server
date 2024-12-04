@@ -1,6 +1,6 @@
 package com.example.message.controller;
 
-import com.example.message.dto.Message;
+import com.example.message.dto.MessageDto;
 import com.example.message.model.ConversationModel;
 import com.example.message.model.MessageModel;
 import com.example.message.assembler.MessageModelAssembler;
@@ -11,16 +11,20 @@ import com.example.message.repository.ConversationRepository;
 import com.example.message.repository.MessageRepository;
 import com.example.message.util.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.server.mvc.WebMvcLinkBuilder;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
@@ -30,46 +34,111 @@ public class MessageController {
     @Autowired
     private JwtUtil jwtUtil;
     @Autowired
-    private ConversationRepository conversationRepository;
+    private final ConversationRepository conversationRepository;
     @Autowired
     private final MessageRepository messageRepository;
     @Autowired
     private final MessageModelAssembler assembler;
 
-    MessageController(MessageRepository messageRepository, MessageModelAssembler assembler) {
+    MessageController(ConversationRepository conversationRepository, MessageRepository messageRepository, MessageModelAssembler assembler) {
+        this.conversationRepository = conversationRepository;
         this.messageRepository = messageRepository;
         this.assembler = assembler;
     }
 
-    @GetMapping("{conversationId}")
-    // CollectionModel<EntityModel<MessageModel>>
-    public ResponseEntity<?> allMessages(@PathVariable long conversationId, @RequestHeader("Authorization") String token) {
-//        if (!isTokenValid(token)) {
-//            return ResponseEntity.status(401).body("Invalid or expired token");
-//        }
+    @GetMapping("{conversationId}") // get all messages in a conversation
+    public ResponseEntity<?> allMessages(@PathVariable("conversationId") long conversationId, @RequestHeader("Authorization") String token) {
+        if (!isTokenValid(token)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
+        }
 
-        Optional<ConversationModel> conversation = conversationRepository.findById(conversationId);
+        Optional<ConversationModel> conversationOptional = conversationRepository.findById(conversationId);
+        if (conversationOptional.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+        }
 
-//        List<EntityModel<MessageModel>> messages = messageRepository.findAllMessagesBetweenUsers(senderId, receiverId).stream()
-//                .map(message -> EntityModel.of(message, linkTo(methodOn(MessageController.class).allMessages(receiverId, null)).withRel("messages"), linkTo(methodOn(MessageController.class).oneMessage(receiverId, message.getId())).withSelfRel()))
-//                .collect(Collectors.toList());
-//
-//        return ResponseEntity.ok(CollectionModel.of(messages, linkTo(methodOn(MessageController.class).allMessages(receiverId, null)).withSelfRel()));
-        return ResponseEntity.ok(conversation.get());
+        List<EntityModel<MessageModel>> messages = conversationOptional.get().getListMessages().stream()
+                .map(message -> EntityModel.of(message, linkTo(methodOn(MessageController.class).oneMessage(conversationId, message.getId(), token)).withSelfRel()))
+                .toList();
+
+        return ResponseEntity.ok(CollectionModel.of(messages, linkTo(methodOn(MessageController.class).allMessages(conversationId, null)).withSelfRel()));
     }
 
-    @GetMapping("{conversationId}/{id}")
-    public EntityModel<MessageModel> oneMessage(@PathVariable long conversationId, @PathVariable Long id) {
-        MessageModel message = messageRepository.findById(id)
+    @DeleteMapping("{conversationId}")
+    public ResponseEntity<?> deleteAllMessages(@PathVariable("conversationId") long conversationId, @RequestHeader("Authorization") String token) {
+        if (!isTokenValid(token)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
+        }
+
+        Optional<ConversationModel> conversationOptional = conversationRepository.findById(conversationId);
+        if (conversationOptional.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+        }
+
+        List<Long> idsToDelete = new ArrayList<>();
+
+        conversationOptional.get().getListMessages()
+                .forEach(message -> idsToDelete.add(message.getId()));
+
+        for (Long idToDelete : idsToDelete) {
+            messageRepository.deleteById(idToDelete);
+        }
+
+        return ResponseEntity.status(HttpStatus.OK).build();
+    }
+
+    @GetMapping("{conversationId}/messageId/{id}") // get a message in a conversation
+    public ResponseEntity<?> oneMessage(@PathVariable("conversationId") long conversationId, @PathVariable("id") Long id, @RequestHeader("Authorization") String token) {
+        if (!isTokenValid(token)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
+
+        }MessageModel message = messageRepository.findById(id)
                 .orElseThrow(() -> new MessageNotFoundException(id));
 
-        return EntityModel.of(message,
-                linkTo(methodOn(MessageController.class).oneMessage(conversationId, id)).withSelfRel(),
-                linkTo(methodOn(MessageController.class).allMessages(conversationId, null)).withRel("messages"));
+        return ResponseEntity.ok(
+                EntityModel.of(message,
+                linkTo(methodOn(MessageController.class).oneMessage(conversationId, id, token)).withSelfRel(),
+                linkTo(methodOn(MessageController.class).allMessages(conversationId, token)).withRel("messages")));
     }
 
-    @PostMapping("{conversationId}")
-    ResponseEntity<?> newMessage(@RequestBody Message message, @PathVariable long conversationId, @RequestHeader("Authorization") String token) {
+    @PatchMapping("{conversationId}/messageId/{id}") // update a message in a conversation
+    public ResponseEntity<?> updateAMessage(@PathVariable("conversationId") long conversationId, @PathVariable("id") Long id, @RequestBody Map<String, String> body, @RequestHeader("Authorization") String token) {
+        if (!isTokenValid(token)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
+        }
+
+        MessageModel message = messageRepository.findById(id).orElseThrow(() -> new MessageNotFoundException(id));
+
+        if (body.get("content") == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        }
+
+        message.setContent(body.get("content"));
+        message.setTimestamp(System.currentTimeMillis());
+
+        try {
+            // don't  need to update in conversation repository
+            messageRepository.save(message);
+            return ResponseEntity.status(HttpStatus.OK).build();
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        }
+    }
+
+    @DeleteMapping("{conversationId}/messageId/{id}") // delete a message in a conversation
+    public ResponseEntity<?> deleteAMessage(@PathVariable("conversationId") long conversationId, @PathVariable("id") Long id, @RequestHeader("Authorization") String token) {
+        if (!isTokenValid(token)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
+        }
+
+        messageRepository.deleteById(id);
+
+        return ResponseEntity.status(HttpStatus.OK).build();
+    }
+
+
+    @PostMapping(value = "{conversationId}", consumes = "application/json") // add a message to the conversation
+    ResponseEntity<?> addAMessage(@RequestBody MessageDto message, @PathVariable long conversationId, @RequestHeader("Authorization") String token) {
         if (!isTokenValid(token)) {
             return ResponseEntity.status(401).body("Invalid or expired token");
         }
@@ -78,11 +147,10 @@ public class MessageController {
                 message.getSenderId(),
                 message.getTimestamp(),
                 message.getContent(),
-                message.isRead(),
+                message.getAttachments(),
                 message.getSentAt(),
                 MessageStatus.valueOf(message.getStatus()),
-                MessageType.valueOf(message.getType()),
-                message.getText()
+                MessageType.valueOf(message.getType())
         );
 
         Optional<ConversationModel> conversationModel = conversationRepository.findById(conversationId);
@@ -95,15 +163,17 @@ public class MessageController {
         conversation.addMessage(newMessage);
         conversationRepository.save(conversation);
 
-        token = returnBearer(token);
-        newMessage.setSenderId(jwtUtil.extractUsername(token));
+        Pageable pageable = PageRequest.of(0, 1);
+        List<MessageModel> getLatestMessage = conversationRepository.findLatestMessagesByConversationId(conversationId, pageable);
+        if (getLatestMessage.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        }
 
-        EntityModel<MessageModel> messageModel = EntityModel.of(newMessage,
-                WebMvcLinkBuilder.linkTo(methodOn(MessageController.class).oneMessage(conversationId, newMessage.getId())).withSelfRel(),
-                linkTo(methodOn(MessageController.class).allMessages(conversationId, null)).withRel("messages"));
+        MessageModel latestMessage = getLatestMessage.get(0);
 
-
-//        EntityModel<MessageModel> entityModel = assembler.toModel(messageRepository.save(newMessage));
+        EntityModel<MessageModel> messageModel = EntityModel.of(latestMessage,
+                WebMvcLinkBuilder.linkTo(methodOn(MessageController.class).oneMessage(conversationId, latestMessage.getId(), token)).withSelfRel(),
+                linkTo(methodOn(MessageController.class).allMessages(conversationId, token)).withRel("messages"));
 
         return ResponseEntity
                 .created(messageModel.getRequiredLink(IanaLinkRelations.SELF).toUri())
