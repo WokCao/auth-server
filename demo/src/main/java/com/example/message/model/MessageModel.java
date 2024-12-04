@@ -6,44 +6,46 @@ import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.hateoas.server.core.Relation;
+
+import java.lang.annotation.ElementType;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Entity
 @Table(name = "messages")
 @Relation(value = "message", collectionRelation = "messages")
 public class MessageModel {
-    private @Id @GeneratedValue Long id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private  Long id;
     private String senderId;
-    // private String recipientId;
     private long timestamp;
-    @Lob
     private String content;
-    private boolean isRead;
+    private List<String> attachments;
     private long sentAt;
     private long deliveredAt;
     private long readAt;
-    @JsonFormat(shape = JsonFormat.Shape.STRING)
+    @Enumerated(EnumType.STRING)
     private MessageStatus status;
-    @JsonFormat(shape = JsonFormat.Shape.STRING)
+    @Enumerated(EnumType.STRING)
     private MessageType type;
-    @Lob
-    private String text;
     @ManyToOne
     @JoinColumn(name = "conversation_id")
     @JsonBackReference
     private ConversationModel conversation;
-
     MessageModel() {}
 
-    public MessageModel(String senderId, long timestamp, String content, boolean isRead, long sentAt, MessageStatus status, MessageType type, String text) {
+    public MessageModel(String senderId, long timestamp, String content, List<String> attachments, long sentAt, MessageStatus status, MessageType type) {
         this.senderId = senderId;
         this.timestamp = timestamp;
         this.content = content;
-        this.isRead = isRead;
+        this.attachments = attachments != null ? new ArrayList<>(attachments) : new ArrayList<>();
         this.sentAt = sentAt;
         this.status = status;
         this.type = type;
-        this.text = text;
     }
 
     public void setId(Long id) {
@@ -75,14 +77,6 @@ public class MessageModel {
 
     public void setContent(String content) {
         this.content = content;
-    }
-
-    public boolean isRead() {
-        return isRead;
-    }
-
-    public void setRead(boolean read) {
-        isRead = read;
     }
 
     public long getSentAt() {
@@ -125,14 +119,6 @@ public class MessageModel {
         this.type = type;
     }
 
-    public String getText() {
-        return text;
-    }
-
-    public void setText(String text) {
-        this.text = text;
-    }
-
     public ConversationModel getConversation() {
         return conversation;
     }
@@ -141,9 +127,12 @@ public class MessageModel {
         this.conversation = conversation;
     }
 
-    @Override
-    public String toString() {
-        return senderId + " " + content + " " + text;
+    public List<String> getAttachments() {
+        return attachments;
+    }
+
+    public void setAttachments(List<String> attachments) {
+        this.attachments = attachments != null ? new ArrayList<>(attachments) : new ArrayList<>();
     }
 }
 

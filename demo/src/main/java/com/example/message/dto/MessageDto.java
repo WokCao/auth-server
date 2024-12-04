@@ -2,7 +2,6 @@ package com.example.message.dto;
 
 public class Message {
     private String senderId;
-    private String recipientId;
     private long timestamp;
     private String content;
     private boolean isRead;
@@ -13,9 +12,8 @@ public class Message {
     private String type;
     private String text;
 
-    public Message(String senderId, String recipientId, long timestamp, String content, boolean isRead, long sentAt, long deliveredAt, long readAt, String status, String type, String text) {
+    public Message(String senderId, long timestamp, String content, boolean isRead, long sentAt, long deliveredAt, long readAt, String status, String type, String text) {
         this.senderId = senderId;
-        this.recipientId = recipientId;
         this.timestamp = timestamp;
         this.content = content;
         this.isRead = isRead;
@@ -33,14 +31,6 @@ public class Message {
 
     public void setSenderId(String senderId) {
         this.senderId = senderId;
-    }
-
-    public String getRecipientId() {
-        return recipientId;
-    }
-
-    public void setRecipientId(String recipientId) {
-        this.recipientId = recipientId;
     }
 
     public long getTimestamp() {
@@ -119,7 +109,6 @@ public class Message {
     public String toString() {
         return "Message{" +
                 "senderId='" + senderId + '\'' +
-                ", recipientId='" + recipientId + '\'' +
                 ", timestamp=" + timestamp +
                 ", content='" + content + '\'' +
                 ", isRead=" + isRead +

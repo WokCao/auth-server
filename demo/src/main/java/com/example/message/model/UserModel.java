@@ -14,10 +14,8 @@ public class UserModel {
     private Long id;
     @Column(nullable = false, unique = true)
     private String email;
-    @Column(nullable = false, unique = true)
-    private String username;
     @JsonIgnore
-    @Column(nullable = false)
+    @Column()
     private String password;
     @Column(nullable = false)
     private boolean status;
@@ -25,8 +23,8 @@ public class UserModel {
     private String gender;
     @Column
     private String favorite;
-    @Column
-    private String nickname;
+    @Column(nullable = false)
+    private String fullname;
     @Column
     private String avatar;
     @ManyToMany
@@ -39,9 +37,9 @@ public class UserModel {
 
     public UserModel() {}
 
-    public UserModel(String email, String username, String password, boolean status) {
+    public UserModel(String email, String fullname, String password, boolean status) {
         this.email = email;
-        this.username = username;
+        this.fullname = fullname;
         this.password = password;
         this.status = status;
         this.friends = new ArrayList<>();
@@ -57,14 +55,6 @@ public class UserModel {
 
     public void setEmail(String email) {
         this.email = email;
-    }
-
-    public String getUsername() {
-        return username;
-    }
-
-    public void setUsername(String username) {
-        this.username = username;
     }
 
     public String getPassword() {
@@ -99,14 +89,6 @@ public class UserModel {
         this.favorite = favorite;
     }
 
-    public String getNickname() {
-        return nickname;
-    }
-
-    public void setNickname(String nickname) {
-        this.nickname = nickname;
-    }
-
     public String getAvatar() {
         return avatar;
     }
@@ -123,8 +105,11 @@ public class UserModel {
         this.friends = friends;
     }
 
-    @Override
-    public String toString() {
-        return this.email + " " + this.username + " " + this.password;
+    public String getFullname() {
+        return fullname;
+    }
+
+    public void setFullname(String fullname) {
+        this.fullname = fullname;
     }
 }
