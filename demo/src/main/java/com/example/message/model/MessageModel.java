@@ -21,7 +21,8 @@ public class MessageModel {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private  Long id;
-    private String senderId;
+    @Column(nullable = false)
+    private Long senderId;
     private long timestamp;
     private String content;
     private List<String> attachments;
@@ -38,7 +39,7 @@ public class MessageModel {
     private ConversationModel conversation;
     MessageModel() {}
 
-    public MessageModel(String senderId, long timestamp, String content, List<String> attachments, long sentAt, MessageStatus status, MessageType type) {
+    public MessageModel(Long senderId, long timestamp, String content, List<String> attachments, long sentAt, MessageStatus status, MessageType type) {
         this.senderId = senderId;
         this.timestamp = timestamp;
         this.content = content;
@@ -55,11 +56,11 @@ public class MessageModel {
         return id;
     }
 
-    public String getSenderId() {
+    public Long getSenderId() {
         return senderId;
     }
 
-    public void setSenderId(String senderId) {
+    public void setSenderId(Long senderId) {
         this.senderId = senderId;
     }
 
