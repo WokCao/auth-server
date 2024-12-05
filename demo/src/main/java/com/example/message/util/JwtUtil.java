@@ -1,10 +1,13 @@
 package com.example.message.util;
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 
 import org.springframework.stereotype.Component;
 
 import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
 
 @Component
 public class JwtUtil {
@@ -12,19 +15,28 @@ public class JwtUtil {
     private final String SECRET_KEY = "C792357DFC13E9894BC99C833AFB4";
 
     // Generate JWT Token
-    public String generateAccessToken(String username) {
+    public String generateAccessToken(String fullname, String role, Long id, String email) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("role", role);
+        claims.put("id", id);
+        claims.put("email", email);
         return Jwts.builder()
-                .setSubject(username)
+                .setClaims(claims)
+                .setSubject(fullname + "#" + id)
                 .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + 1000 * 60)) // 1 minute expiration
+                .setExpiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60)) // 1 minute expiration
                 .signWith(SignatureAlgorithm.HS256, SECRET_KEY)
                 .compact();
-
     }
 
-    public String generateRefreshToken(String username) {
+    public String generateRefreshToken(String fullname, String role, Long id, String email) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("role", role);
+        claims.put("id", id);
+        claims.put("email", email);
         return Jwts.builder()
-                .setSubject(username)
+                .setClaims(claims)
+                .setSubject(fullname + "#" + id)
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 24 * 7)) // 7 days
                 .signWith(SignatureAlgorithm.HS256, SECRET_KEY)
@@ -42,7 +54,7 @@ public class JwtUtil {
     }
 
     // Extract Username
-    public String extractUsername(String token) {
+    public String extractFullnameId(String token) {
         return Jwts.parser().setSigningKey(SECRET_KEY).parseClaimsJws(token).getBody().getSubject();
     }
 
