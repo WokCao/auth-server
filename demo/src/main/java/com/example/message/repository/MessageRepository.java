@@ -10,8 +10,5 @@ import java.util.List;
 
 @Repository
 public interface MessageRepository extends JpaRepository<MessageModel, Long> {
-    @Query("SELECT m FROM MessageModel m WHERE (m.senderId = :senderId AND m.recipientId = :recipientId) " +
-            "OR (m.senderId = :recipientId AND m.recipientId = :senderId) ORDER BY m.sentAt")
-    List<MessageModel> findAllMessagesBetweenUsers(@Param("senderId") String senderId,
-                                                   @Param("recipientId") String recipientId);
+
 }
