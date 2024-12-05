@@ -20,14 +20,19 @@ import java.util.stream.Collectors;
 public class MessageModel {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private  Long id;
+    private Long id;
     @Column(nullable = false)
     private Long senderId;
     private long timestamp;
+    @Column(columnDefinition="TEXT") // instead of varchar(255)
     private String content;
+    @Column
     private List<String> attachments;
+    @Column
     private long sentAt;
+    @Column
     private long deliveredAt;
+    @Column
     private long readAt;
     @Enumerated(EnumType.STRING)
     private MessageStatus status;
