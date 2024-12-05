@@ -1,5 +1,6 @@
 package com.example.message.controller;
 
+import com.example.message.config.RedisConfig;
 import com.example.message.dto.GoogleUserDto;
 import com.example.message.dto.login.AuthResponse;
 import com.example.message.dto.login.LoginRequest;
@@ -8,10 +9,12 @@ import com.example.message.util.JwtUtil;
 import com.example.message.model.UserModel;
 import com.example.message.repository.UserRepository;
 import com.example.message.util.ParseGoogleUser;
+import com.example.message.util.TokenService;
 import com.sun.tools.jconsole.JConsoleContext;
 import com.sun.tools.jconsole.JConsolePlugin;
 import org.apache.coyote.Response;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.*;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
@@ -31,6 +34,8 @@ public class AuthController {
     private UserRepository userRepository;
     @Autowired
     private PasswordEncoder passwordEncoder;
+    @Autowired
+    private TokenService tokenService;
 
     @PostMapping(value = "register", consumes = "application/json")
     public ResponseEntity<?> registerUser(@RequestBody RegisterRequest registerRequest) {
@@ -68,6 +73,10 @@ public class AuthController {
             // Generate JWT token
             String accessToken = jwtUtil.generateAccessToken(user.getFullname(), "Normal", user.getId(), user.getEmail());
             String refreshToken = jwtUtil.generateRefreshToken(user.getFullname(), "Normal", user.getId(), user.getEmail());
+
+            // Save token to Redis
+            tokenService.saveToken(user.getFullname() + "#" + user.getId(), accessToken, 5 * 60);
+
             return ResponseEntity.ok().body(new AuthResponse(accessToken, refreshToken, user.getFullname(), user.getId()));
         }
         return ResponseEntity.badRequest().body("Invalid email or incorrect password");
@@ -116,6 +125,10 @@ public class AuthController {
                     // Generate JWT token
                     String appAccessToken = jwtUtil.generateAccessToken(user.getFullname(), "Normal", user.getId(), user.getEmail());
                     String refreshToken = jwtUtil.generateRefreshToken(user.getFullname(), "Normal", user.getId(), user.getEmail());
+
+                    // Save token to Redis
+                    tokenService.saveToken(user.getFullname() + "#" + user.getId(), accessToken, 5 * 60);
+
                     return ResponseEntity.ok().body(new AuthResponse(appAccessToken, refreshToken, user.getFullname(), user.getId()));
                 }
             } else {
