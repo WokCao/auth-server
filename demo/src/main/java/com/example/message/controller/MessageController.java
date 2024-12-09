@@ -48,7 +48,13 @@ public class MessageController {
 
     @GetMapping("{conversationId}") // get all messages in a conversation
     public ResponseEntity<?> allMessages(@PathVariable("conversationId") long conversationId, @RequestHeader("Authorization") String token) {
-        if (!isTokenValid(token)) {
+        String newToken = returnBearer(token);
+
+        if (newToken == null || newToken.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Authorization token is missing");
+        }
+
+        if (!jwtUtil.validateToken(newToken)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
         }
 
@@ -66,7 +72,13 @@ public class MessageController {
 
     @DeleteMapping("{conversationId}")
     public ResponseEntity<?> deleteAllMessages(@PathVariable("conversationId") long conversationId, @RequestHeader("Authorization") String token) {
-        if (!isTokenValid(token)) {
+        String newToken = returnBearer(token);
+
+        if (newToken == null || newToken.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Authorization token is missing");
+        }
+
+        if (!jwtUtil.validateToken(newToken)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
         }
 
@@ -89,10 +101,17 @@ public class MessageController {
 
     @GetMapping("{conversationId}/messageId/{id}") // get a message in a conversation
     public ResponseEntity<?> oneMessage(@PathVariable("conversationId") long conversationId, @PathVariable("id") Long id, @RequestHeader("Authorization") String token) {
-        if (!isTokenValid(token)) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
+        String newToken = returnBearer(token);
 
-        }MessageModel message = messageRepository.findById(id)
+        if (newToken == null || newToken.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Authorization token is missing");
+        }
+
+        if (!jwtUtil.validateToken(newToken)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
+        }
+
+        MessageModel message = messageRepository.findById(id)
                 .orElseThrow(() -> new MessageNotFoundException(id));
 
         return ResponseEntity.ok(
@@ -103,7 +122,13 @@ public class MessageController {
 
     @PatchMapping("{conversationId}/messageId/{id}") // update a message in a conversation
     public ResponseEntity<?> updateAMessage(@PathVariable("conversationId") long conversationId, @PathVariable("id") Long id, @RequestBody Map<String, String> body, @RequestHeader("Authorization") String token) {
-        if (!isTokenValid(token)) {
+        String newToken = returnBearer(token);
+
+        if (newToken == null || newToken.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Authorization token is missing");
+        }
+
+        if (!jwtUtil.validateToken(newToken)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
         }
 
@@ -127,7 +152,13 @@ public class MessageController {
 
     @DeleteMapping("{conversationId}/messageId/{id}") // delete a message in a conversation
     public ResponseEntity<?> deleteAMessage(@PathVariable("conversationId") long conversationId, @PathVariable("id") Long id, @RequestHeader("Authorization") String token) {
-        if (!isTokenValid(token)) {
+        String newToken = returnBearer(token);
+
+        if (newToken == null || newToken.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Authorization token is missing");
+        }
+
+        if (!jwtUtil.validateToken(newToken)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
         }
 
@@ -139,8 +170,14 @@ public class MessageController {
 
     @PostMapping(value = "{conversationId}", consumes = "application/json") // add a message to the conversation
     ResponseEntity<?> addAMessage(@RequestBody MessageDto message, @PathVariable long conversationId, @RequestHeader("Authorization") String token) {
-        if (!isTokenValid(token)) {
-            return ResponseEntity.status(401).body("Invalid or expired token");
+        String newToken = returnBearer(token);
+
+        if (newToken == null || newToken.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Authorization token is missing");
+        }
+
+        if (!jwtUtil.validateToken(newToken)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
         }
 
         MessageModel newMessage = new MessageModel(
@@ -178,11 +215,6 @@ public class MessageController {
         return ResponseEntity
                 .created(messageModel.getRequiredLink(IanaLinkRelations.SELF).toUri())
                 .body(messageModel);
-    }
-
-    private boolean isTokenValid(String token) {
-        token = returnBearer(token);
-        return jwtUtil.validateToken(token);
     }
 
     private String returnBearer(String token) {

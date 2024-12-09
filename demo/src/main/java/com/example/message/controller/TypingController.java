@@ -15,7 +15,6 @@ public class TypingController {
         this.messagingTemplate = messagingTemplate;
     }
     @MessageMapping("typing")
-    @SendTo("/topic/typing")
     public void typingIndicator(TypingIndicatorDto typingIndicatorDto) {
          String destination = "/topic/typing/" + typingIndicatorDto.getConversationId();
          messagingTemplate.convertAndSend(destination, typingIndicatorDto);

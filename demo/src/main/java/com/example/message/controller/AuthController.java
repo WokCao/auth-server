@@ -75,7 +75,7 @@ public class AuthController {
             String refreshToken = jwtUtil.generateRefreshToken(user.getFullname(), "Normal", user.getId(), user.getEmail());
 
             // Save token to Redis
-            tokenService.saveToken(user.getFullname() + "#" + user.getId(), accessToken, 5 * 60);
+            tokenService.saveToken("user:" + user.getId(), accessToken, 5 * 60);
 
             return ResponseEntity.ok().body(new AuthResponse(accessToken, refreshToken, user.getFullname(), user.getId()));
         }
@@ -127,7 +127,7 @@ public class AuthController {
                     String refreshToken = jwtUtil.generateRefreshToken(user.getFullname(), "Normal", user.getId(), user.getEmail());
 
                     // Save token to Redis
-                    tokenService.saveToken(user.getFullname() + "#" + user.getId(), accessToken, 5 * 60);
+                    tokenService.saveToken("user:" + user.getId(), accessToken, 5 * 60);
 
                     return ResponseEntity.ok().body(new AuthResponse(appAccessToken, refreshToken, user.getFullname(), user.getId()));
                 }

@@ -39,7 +39,13 @@ public class ConversationController {
 
     @GetMapping("{type}")
     public ResponseEntity<?> getAllConversations(@PathVariable("type") String type, @RequestHeader("Authorization") String token) {
-        if (!isTokenValid(token)) {
+        String newToken = returnBearer(token);
+
+        if (newToken == null || newToken.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Authorization token is missing");
+        }
+
+        if (!jwtUtil.validateToken(newToken)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
         }
 
@@ -47,7 +53,6 @@ public class ConversationController {
             return ResponseEntity.badRequest().body("Invalid type. Must be 'individuals' or 'groups'.");
         }
 
-        String newToken = returnBearer(token);
         String fullnameId = jwtUtil.extractFullnameId(newToken);
         String[] splitFnId = fullnameId.split("#");
 
@@ -69,7 +74,13 @@ public class ConversationController {
 
     @DeleteMapping("{conversationId}")
     public ResponseEntity<?> deleteAConversation(@PathVariable("conversationId") long conversationId, @RequestHeader("Authorization") String token) {
-        if (!isTokenValid(token)) {
+        String newToken = returnBearer(token);
+
+        if (newToken == null || newToken.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Authorization token is missing");
+        }
+
+        if (!jwtUtil.validateToken(newToken)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
         }
 
@@ -80,11 +91,16 @@ public class ConversationController {
 
     @GetMapping("newchats")
     public ResponseEntity<?> getNewConversations(@RequestHeader("Authorization") String token) {
-        if (!isTokenValid(token)) {
+        String newToken = returnBearer(token);
+
+        if (newToken == null || newToken.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Authorization token is missing");
+        }
+
+        if (!jwtUtil.validateToken(newToken)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
         }
 
-        String newToken = returnBearer(token);
         String fullnameId = jwtUtil.extractFullnameId(newToken);
         String[] splitFnId = fullnameId.split("#");
 
@@ -104,11 +120,16 @@ public class ConversationController {
 
     @PostMapping("createchat")
     public ResponseEntity<?> createANewConversation(@RequestBody Map<String, Long> request, @RequestHeader("Authorization") String token) {
-        if (!isTokenValid(token)) {
-            return ResponseEntity.status(401).body("Invalid or expired token");
+        String newToken = returnBearer(token);
+
+        if (newToken == null || newToken.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Authorization token is missing");
         }
 
-        String newToken = returnBearer(token);
+        if (!jwtUtil.validateToken(newToken)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
+        }
+
         String fullnameId = jwtUtil.extractFullnameId(newToken);
         String[] splitFnId = fullnameId.split("#");
 
@@ -125,11 +146,6 @@ public class ConversationController {
         EntityModel<ConversationModel> conversationModelEntityModel = EntityModel.of(conversationModel, WebMvcLinkBuilder.linkTo(methodOn(MessageController.class).allMessages(conversationModel.getId(), token)).withSelfRel(), WebMvcLinkBuilder.linkTo(methodOn(ConversationController.class).getAllConversations("individuals", token)).withRel("conversations"));
 
         return ResponseEntity.created(conversationModelEntityModel.getRequiredLink(IanaLinkRelations.SELF).toUri()).body(conversationModelEntityModel);
-    }
-
-    private boolean isTokenValid(String token) {
-        token = returnBearer(token);
-        return jwtUtil.validateToken(token);
     }
 
     private String returnBearer(String token) {
