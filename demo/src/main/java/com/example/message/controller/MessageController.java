@@ -70,6 +70,31 @@ public class MessageController {
         return ResponseEntity.ok(CollectionModel.of(messages, linkTo(methodOn(MessageController.class).allMessages(conversationId, null)).withSelfRel()));
     }
 
+    @GetMapping("{conversationId}/pinned") // get all messages with pin in a conversation
+    public ResponseEntity<?> allMessagesWithPin(@PathVariable("conversationId") long conversationId, @RequestHeader("Authorization") String token) {
+        String newToken = returnBearer(token);
+
+        if (newToken == null || newToken.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Authorization token is missing");
+        }
+
+        if (!jwtUtil.validateToken(newToken)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
+        }
+
+        Optional<ConversationModel> conversationOptional = conversationRepository.findById(conversationId);
+        if (conversationOptional.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+        }
+
+        List<EntityModel<MessageModel>> messages = conversationOptional.get().getListMessages().stream()
+                .filter(MessageModel::isPinned)
+                .map(message -> EntityModel.of(message, linkTo(methodOn(MessageController.class).oneMessage(conversationId, message.getId(), token)).withSelfRel()))
+                .toList();
+
+        return ResponseEntity.ok(CollectionModel.of(messages, linkTo(methodOn(MessageController.class).allMessages(conversationId, null)).withSelfRel()));
+    }
+
     @DeleteMapping("{conversationId}")
     public ResponseEntity<?> deleteAllMessages(@PathVariable("conversationId") long conversationId, @RequestHeader("Authorization") String token) {
         String newToken = returnBearer(token);
@@ -120,7 +145,7 @@ public class MessageController {
                 linkTo(methodOn(MessageController.class).allMessages(conversationId, token)).withRel("messages")));
     }
 
-    @PatchMapping("{conversationId}/messageId/{id}") // update a message in a conversation
+    @PatchMapping("{conversationId}/messageId/{id}/updateMessage") // update a message in a conversation
     public ResponseEntity<?> updateAMessage(@PathVariable("conversationId") long conversationId, @PathVariable("id") Long id, @RequestBody Map<String, String> body, @RequestHeader("Authorization") String token) {
         String newToken = returnBearer(token);
 
@@ -140,6 +165,56 @@ public class MessageController {
 
         message.setContent(body.get("content"));
         message.setTimestamp(System.currentTimeMillis());
+
+        try {
+            // don't  need to update in conversation repository
+            messageRepository.save(message);
+            return ResponseEntity.status(HttpStatus.OK).build();
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        }
+    }
+
+    @PatchMapping("{conversationId}/messageId/{id}/pinMessage") // pin a message in a conversation
+    public ResponseEntity<?> pinAMessage(@PathVariable("conversationId") long conversationId, @PathVariable("id") Long id, @RequestHeader("Authorization") String token) {
+        String newToken = returnBearer(token);
+
+        if (newToken == null || newToken.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Authorization token is missing");
+        }
+
+        if (!jwtUtil.validateToken(newToken)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
+        }
+
+        MessageModel message = messageRepository.findById(id).orElseThrow(() -> new MessageNotFoundException(id));
+
+        message.setPinned(true);
+
+        try {
+            // don't  need to update in conversation repository
+            messageRepository.save(message);
+            return ResponseEntity.status(HttpStatus.OK).build();
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        }
+    }
+
+    @PatchMapping("{conversationId}/messageId/{id}/unPinMessage") // update a message in a conversation
+    public ResponseEntity<?> unPinAMessage(@PathVariable("conversationId") long conversationId, @PathVariable("id") Long id, @RequestHeader("Authorization") String token) {
+        String newToken = returnBearer(token);
+
+        if (newToken == null || newToken.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Authorization token is missing");
+        }
+
+        if (!jwtUtil.validateToken(newToken)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
+        }
+
+        MessageModel message = messageRepository.findById(id).orElseThrow(() -> new MessageNotFoundException(id));
+
+        message.setPinned(false);
 
         try {
             // don't  need to update in conversation repository
@@ -186,6 +261,7 @@ public class MessageController {
                 message.getContent(),
                 message.getAttachments(),
                 message.getSentAt(),
+                message.isPinned(),
                 MessageStatus.valueOf(message.getStatus()),
                 MessageType.valueOf(message.getType())
         );
