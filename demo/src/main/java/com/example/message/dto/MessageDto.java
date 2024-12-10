@@ -11,10 +11,11 @@ public class MessageDto {
     private long sentAt;
     private long deliveredAt;
     private long readAt;
+    private boolean pinned;
     private String status;
     private String type;
 
-    public MessageDto(Long senderId, long timestamp, String content, List<String> attachments, long sentAt, long deliveredAt, long readAt, String status, String type) {
+    public MessageDto(Long senderId, long timestamp, String content, List<String> attachments, long sentAt, long deliveredAt, boolean pinned, long readAt, String status, String type) {
         this.senderId = senderId;
         this.timestamp = timestamp;
         this.content = content;
@@ -22,6 +23,7 @@ public class MessageDto {
         this.sentAt = sentAt;
         this.deliveredAt = deliveredAt;
         this.readAt = readAt;
+        this.pinned = pinned;
         this.status = status;
         this.type = type;
     }
@@ -74,6 +76,14 @@ public class MessageDto {
         this.readAt = readAt;
     }
 
+    public boolean isPinned() {
+        return pinned;
+    }
+
+    public void setPinned(boolean pinned) {
+        this.pinned = pinned;
+    }
+
     public String getStatus() {
         return status;
     }
@@ -99,6 +109,7 @@ public class MessageDto {
                 ", sentAt=" + sentAt +
                 ", deliveredAt=" + deliveredAt +
                 ", readAt=" + readAt +
+                ", pinned='" + pinned + '\'' +
                 ", status='" + status + '\'' +
                 ", type='" + type + '\'' +
                 '}';

@@ -27,6 +27,8 @@ public class UserModel {
     private String fullname;
     @Column
     private String avatar;
+    @Column
+    private String language = "en";
     @ManyToMany
     @JoinTable(
             name = "user_friends",
@@ -111,5 +113,13 @@ public class UserModel {
 
     public void setFullname(String fullname) {
         this.fullname = fullname;
+    }
+
+    public String getLanguage() {
+        return language;
+    }
+
+    public void setLanguage(String language) {
+        this.language = language;
     }
 }

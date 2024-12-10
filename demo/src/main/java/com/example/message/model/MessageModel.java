@@ -34,6 +34,8 @@ public class MessageModel {
     private long deliveredAt;
     @Column
     private long readAt;
+    @Column
+    private boolean pinned = false;
     @Enumerated(EnumType.STRING)
     private MessageStatus status;
     @Enumerated(EnumType.STRING)
@@ -44,12 +46,13 @@ public class MessageModel {
     private ConversationModel conversation;
     MessageModel() {}
 
-    public MessageModel(Long senderId, long timestamp, String content, List<String> attachments, long sentAt, MessageStatus status, MessageType type) {
+    public MessageModel(Long senderId, long timestamp, String content, List<String> attachments, long sentAt, boolean pinned, MessageStatus status, MessageType type) {
         this.senderId = senderId;
         this.timestamp = timestamp;
         this.content = content;
         this.attachments = attachments != null ? new ArrayList<>(attachments) : new ArrayList<>();
         this.sentAt = sentAt;
+        this.pinned = pinned;
         this.status = status;
         this.type = type;
     }
@@ -107,6 +110,14 @@ public class MessageModel {
 
     public void setReadAt(long readAt) {
         this.readAt = readAt;
+    }
+
+    public boolean isPinned() {
+        return pinned;
+    }
+
+    public void setPinned(boolean pinned) {
+        this.pinned = pinned;
     }
 
     public MessageStatus getStatus() {
