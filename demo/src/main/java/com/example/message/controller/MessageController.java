@@ -21,10 +21,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
@@ -64,6 +61,7 @@ public class MessageController {
         }
 
         List<EntityModel<MessageModel>> messages = conversationOptional.get().getListMessages().stream()
+                .sorted(Comparator.comparingLong(MessageModel::getSentAt))
                 .map(message -> EntityModel.of(message, linkTo(methodOn(MessageController.class).oneMessage(conversationId, message.getId(), token)).withSelfRel()))
                 .toList();
 
