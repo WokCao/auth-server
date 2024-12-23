@@ -1,6 +1,7 @@
 package com.example.message.controller;
 
 import com.example.message.dto.MessageDto;
+import com.example.message.dto.UnReadMessagesDto;
 import com.example.message.model.ConversationModel;
 import com.example.message.model.MessageModel;
 import com.example.message.assembler.MessageModelAssembler;
@@ -22,6 +23,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
@@ -241,6 +243,31 @@ public class MessageController {
         }
 
         return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("unReadMessageIds")
+    public ResponseEntity<?> getAllUnReadMessageIds(@RequestHeader("Authorization") String token) {
+        String newToken = returnBearer(token);
+
+        if (newToken == null || newToken.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Authorization token is missing");
+        }
+
+        if (!jwtUtil.validateToken(newToken)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
+        }
+
+        String fullnameId = jwtUtil.extractFullnameId(newToken);
+        String[] splitFnId = fullnameId.split("#");
+
+        List<Object[]> data = messageRepository.findUnReadMessagesByUserId(Long.valueOf(splitFnId[1]));
+        List<UnReadMessagesDto> unreadMessages = data.stream()
+                .map(row -> new UnReadMessagesDto(
+                        ((Number) row[0]).longValue(),
+                        Arrays.asList((Long[]) row[1])
+                ))
+                .toList();
+        return ResponseEntity.ok(unreadMessages);
     }
 
     @DeleteMapping("{conversationId}/messageId/{id}") // delete a message in a conversation
