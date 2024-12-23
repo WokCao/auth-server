@@ -223,6 +223,26 @@ public class MessageController {
         }
     }
 
+    @PatchMapping("{conversationId}/markRead")
+    public ResponseEntity<?> markMessageRead(@PathVariable("conversationId") long conversationId, @RequestBody Map<String, List<Long>> body, @RequestHeader("Authorization") String token) {
+        String newToken = returnBearer(token);
+
+        if (newToken == null || newToken.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Authorization token is missing");
+        }
+
+        if (!jwtUtil.validateToken(newToken)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
+        }
+
+        List<Long> messageIdToMark = body.get("messageIds");
+        for (Long id : messageIdToMark) {
+            messageRepository.markMessageRead(conversationId, id, System.currentTimeMillis());
+        }
+
+        return ResponseEntity.ok().build();
+    }
+
     @DeleteMapping("{conversationId}/messageId/{id}") // delete a message in a conversation
     public ResponseEntity<?> deleteAMessage(@PathVariable("conversationId") long conversationId, @PathVariable("id") Long id, @RequestHeader("Authorization") String token) {
         String newToken = returnBearer(token);
