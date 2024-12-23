@@ -5,17 +5,17 @@ import java.util.List;
 
 public class MessageDto {
     private Long senderId;
-    private long timestamp;
+    private Long timestamp;
     private String content;
     private List<String> attachments;
-    private long sentAt;
-    private long deliveredAt;
-    private long readAt;
+    private Long sentAt;
+    private Long deliveredAt;
+    private Long readAt;
     private boolean pinned;
     private String status;
     private String type;
 
-    public MessageDto(Long senderId, long timestamp, String content, List<String> attachments, long sentAt, long deliveredAt, boolean pinned, long readAt, String status, String type) {
+    public MessageDto(Long senderId, Long timestamp, String content, List<String> attachments, Long sentAt, Long deliveredAt, boolean pinned, Long readAt, String status, String type) {
         this.senderId = senderId;
         this.timestamp = timestamp;
         this.content = content;
@@ -36,11 +36,11 @@ public class MessageDto {
         this.senderId = senderId;
     }
 
-    public long getTimestamp() {
+    public Long getTimestamp() {
         return timestamp;
     }
 
-    public void setTimestamp(long timestamp) {
+    public void setTimestamp(Long timestamp) {
         this.timestamp = timestamp;
     }
 
@@ -52,27 +52,27 @@ public class MessageDto {
         this.content = content;
     }
 
-    public long getSentAt() {
+    public Long getSentAt() {
         return sentAt;
     }
 
-    public void setSentAt(long sentAt) {
+    public void setSentAt(Long sentAt) {
         this.sentAt = sentAt;
     }
 
-    public long getDeliveredAt() {
+    public Long getDeliveredAt() {
         return deliveredAt;
     }
 
-    public void setDeliveredAt(long deliveredAt) {
+    public void setDeliveredAt(Long deliveredAt) {
         this.deliveredAt = deliveredAt;
     }
 
-    public long getReadAt() {
+    public Long getReadAt() {
         return readAt;
     }
 
-    public void setReadAt(long readAt) {
+    public void setReadAt(Long readAt) {
         this.readAt = readAt;
     }
 
