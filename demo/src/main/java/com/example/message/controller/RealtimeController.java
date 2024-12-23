@@ -1,5 +1,6 @@
 package com.example.message.controller;
 
+import com.example.message.dto.realtime.ConversationDto;
 import com.example.message.dto.realtime.RealtimeMessageIndicatorDto;
 import com.example.message.dto.realtime.TypingIndicatorDto;
 import org.springframework.messaging.handler.annotation.MessageMapping;
@@ -23,5 +24,12 @@ public class RealtimeController {
     public void newMessageIndicator(@RequestBody RealtimeMessageIndicatorDto realtimeMessageIndicatorDto) {
         String destination = "/topic/users/" + realtimeMessageIndicatorDto.getRecipientId() +  "/realtime-messages";
         messagingTemplate.convertAndSend(destination, realtimeMessageIndicatorDto.getMessageModel());
+    }
+
+    @MessageMapping("conversations")
+    public void lastMessageOfConversationIndicator(@RequestBody ConversationDto conversationDto) {
+        String destination = "/topic/conversations/" + conversationDto.getConversationId();
+        System.out.println(destination);
+        messagingTemplate.convertAndSend(destination, conversationDto);
     }
 }
